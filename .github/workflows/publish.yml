@@ -1,9 +1,9 @@
-name: Publish the map
+name: Forward the old address
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["map/**", ".github/workflows/publish.yml"]
+    paths: ["moved/**", ".github/workflows/publish.yml"]
 permissions:
   contents: read
   pages: write
@@ -20,10 +20,9 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
-      - run: python3 map/build.py && mkdir site && mv map/lirr-live-map.html site/index.html
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: site
+          path: moved
       - id: deploy
         uses: actions/deploy-pages@v5
