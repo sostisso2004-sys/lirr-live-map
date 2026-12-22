@@ -18,6 +18,7 @@ function readCars(list){ // -> Map("date_trainNumber" -> cars, front car first)
   return out;
 }
 async function fetchCars(){
+  if(RELAY){const c=(await fromRelay(3000)).cars;if(!c)throw new Error("No car details from the relay");return readCars(c)}
   const r=await fetch(CARS_URL,{cache:"no-store",headers:{"Accept-Version":"3.0"},signal:AbortSignal.timeout(15000)});
   if(!r.ok)throw new Error("Car details answered "+r.status);return readCars(await r.json());
 }

@@ -33,6 +33,7 @@ function decodeFeed(bytes){
   return{time:one(pb(msg[1][0]),3),trips:[...trips.values()]};
 }
 async function fetchFeed(){
+  if(RELAY)return decodeFeed(Uint8Array.from(atob((await fromRelay(3000)).feed),c=>c.charCodeAt(0)));
   const r=await fetch(FEED_URL,{cache:"no-store",signal:AbortSignal.timeout(15000)});
   if(!r.ok)throw new Error("The MTA feed answered "+r.status);
   return decodeFeed(new Uint8Array(await r.arrayBuffer()));

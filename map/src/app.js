@@ -162,7 +162,7 @@ const carsOf=p=>p&&carsBy.get((p.date||dayOf(nowS()))+"_"+p.num)||null;
 const isDouble=(p,c)=>c?c.some(x=>x.double):/^(4\d\d|5\d\d|50[0-2]\d)$/.test(p.lead||"");
 async function poll(){
   try{
-    const[f]=await Promise.all([fetchFeed(),nowS()-carsTried>55?pollCars():null]),now=nowS(),live=new Set();feedTime=f.time;feed=f;feedOK=true;
+    const[f]=await Promise.all([fetchFeed(),RELAY||nowS()-carsTried>55?pollCars():null]),now=nowS(),live=new Set();feedTime=f.time;feed=f;feedOK=true;
     for(const t of f.trips){
       const plan=planTrain(t,now);if(!plan)continue;live.add(t.id);
       const old=trains.get(t.id);if(old){old.plan=plan;old.miss=0}else trains.set(t.id,{plan,d:distAt(plan,now)});
@@ -419,7 +419,7 @@ function frame(now){
   map.triggerRepaint();drawLabels();
 }
 map.on("load",()=>{
-  map.addLayer(trainLayer);theme();poll();pollAlerts();setInterval(()=>{if(!document.hidden)poll()},20000);setInterval(()=>{if(!document.hidden)pollAlerts()},60000);
+  map.addLayer(trainLayer);theme();poll();pollAlerts();setInterval(()=>{if(!document.hidden)poll()},POLL_MS);setInterval(()=>{if(!document.hidden)pollAlerts()},60000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden){poll();pollAlerts()}});
   window.lirr={map,trains,select,openStation,get feed(){return feed}};requestAnimationFrame(frame);
 });

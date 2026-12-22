@@ -47,6 +47,7 @@ function readAlerts(j){
       routes:[...new Set(inf.map(i=>i.route_id).filter(Boolean))],stops:[...new Set(inf.map(i=>i.stop_id).filter(Boolean))],trips:[...new Set(inf.map(i=>i.trip?.trip_id).filter(Boolean))]}});
 }
 async function fetchAlerts(){
+  if(RELAY){const a=(await fromRelay(45000)).alerts;if(!a)throw new Error("No alerts from the relay");return readAlerts(a)}
   const r=await fetch(ALERTS_URL,{cache:"no-store",signal:AbortSignal.timeout(15000)});if(!r.ok)throw new Error("The MTA alerts answered "+r.status);
   return readAlerts(await r.json());
 }
