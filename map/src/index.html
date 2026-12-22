@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LIRR live map</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Every Long Island Rail Road train, moving on a 3D map.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@90..110,400..700&display=swap" rel="stylesheet">
+<style>/*INLINE maplibre-gl.css*/</style>
+<style>/*INLINE style.css*/</style>
+</head>
+<body>
+<div id="map"></div>
+<canvas id="labels" aria-hidden="true"></canvas>
+<header>
+  <h1>LIRR live</h1>
+  <p id="status" role="status">Loading the map</p>
+  <nav>
+    <button id="stationBtn" aria-expanded="false" aria-controls="stations">Stations</button>
+    <button id="branchBtn" aria-expanded="false" aria-controls="branches">All branches</button>
+    <button id="alertBtn" aria-expanded="false" aria-controls="alerts">Alerts</button>
+  </nav>
+  <div id="stations" class="pop" hidden><input id="find" type="search" placeholder="Find a station" aria-label="Find a station" autocomplete="off"><div id="found"></div></div>
+  <div id="branches" class="pop" hidden></div>
+  <div id="alerts" class="pop" hidden></div>
+</header>
+<button id="home" hidden>Whole island</button>
+<section id="board" class="sheet" hidden aria-label="Departures">
+  <div class="top"><h2 id="stName"></h2><button id="stClose" aria-label="Close">&#215;</button></div>
+  <div id="stBody"></div>
+</section>
+<section id="sheet" class="sheet" hidden aria-label="Selected train">
+  <button id="back" hidden></button>
+  <div class="top">
+    <h2 id="dest"></h2><button id="close" aria-label="Close">&#215;</button>
+    <p id="sub"></p>
+  </div>
+  <div class="now"><strong id="next"></strong><span id="late"></span></div>
+  <button id="ride">Ride along</button>
+  <ol id="stops"></ol>
+  <p id="fix"></p>
+</section>
+<footer>Not affiliated with the MTA. Train data: MTA. Map: &copy; OpenStreetMap contributors, Overture Maps</footer>
+<script>/*INLINE maplibre-gl.js*/</script>
+<script>/*INLINE three.min.js*/</script>
+<script>const RAIL=/*INLINE rail.json*/null;</script>
+<script>const BASE=/*INLINE base.json*/null;</script>
+<script>const TIMES=/*INLINE times.json*/null;</script>
+<script>/*INLINE feed.js*/</script>
+<script>/*INLINE model.js*/</script>
+<script>/*INLINE board.js*/</script>
+<script>/*INLINE app.js*/</script>
+</body>
+</html>
