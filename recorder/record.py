@@ -1,19 +1,24 @@
 #!/usr/bin/env python3
 """Records how late every LIRR train runs.
 
-Each run reads the MTA's live feed once and updates data/YYYY-MM-DD.csv, one row
-per train per service day. The feed drops a train roughly 35 minutes after it finishes,
-so this should run at least every half hour. Delays are in seconds; negative is early.
+Updates data/YYYY-MM-DD.csv, one row per train per service day. The feed drops a train
+roughly 35 minutes after it finishes, so the map's Cloudflare Worker keeps a copy of the
+feed every 10 minutes. Each run reads the copies made since the last run, then the live
+feed. Delays are in seconds; negative is early.
 """
 import csv
 import pathlib
 import sys
 import time
+import urllib.error
 import urllib.request
 
 from google.transit import gtfs_realtime_pb2 as gtfs
 
 FEED = "https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/lirr%2Fgtfs-lirr"
+SNAPSHOTS = "https://lirr-live-train-map.sostisso2004.workers.dev/api/snapshot/"
+SLOT = 600  # seconds between copies
+KEPT = 20 * 86400  # how far back copies are available
 FIELDS = ["date", "trip_id", "route_id", "direction", "origin", "destination",
           "scheduled_start", "scheduled_end", "status", "final_delay", "max_delay",
           "stops_seen", "stops_total", "stop_delays", "last_seen"]
@@ -22,8 +27,15 @@ FIELDS = ["date", "trip_id", "route_id", "direction", "origin", "destination",
 def download(url=FEED, tries=3):
     for n in range(tries):
         try:
-            with urllib.request.urlopen(url, timeout=15) as r:
+            req = urllib.request.Request(url, headers={"User-Agent": "lirr-delay-recorder"})
+            with urllib.request.urlopen(req, timeout=15) as r:
                 return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return None
+            if n == tries - 1:
+                raise
+            time.sleep(3)
         except OSError:
             if n == tries - 1:
                 raise
@@ -121,12 +133,35 @@ def save(rows, folder):
     return changed
 
 
+def catch_up(folder):
+    """Read every copy of the feed made since the last run, oldest first."""
+    mark = folder / "last_snapshot.txt"
+    newest = int(time.time()) // SLOT * SLOT
+    slot = int(mark.read_text()) + SLOT if mark.exists() else newest - 6 * SLOT
+    slot, found, missing = max(slot, newest - KEPT), 0, 0
+    while slot <= newest:
+        raw = download(f"{SNAPSHOTS}{slot}")
+        if raw:
+            save(observe(raw)[1], folder)
+            found += 1
+            mark.write_text(f"{slot}\n")
+        else:
+            missing += 1
+        slot += SLOT
+    print(f"{found} copies read, {missing} missing")
+
+
 def main():
     folder = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "data")
+    folder.mkdir(parents=True, exist_ok=True)
+    try:
+        catch_up(folder)
+    except OSError as e:  # the live feed below still counts
+        print(f"Couldn't read the copies: {e}")
     now, rows = observe(download())
     age = time.time() - now
     if age > 900:
-        sys.exit(f"The feed is {age / 60:.0f} minutes old, so nothing was recorded")
+        sys.exit(f"The feed is {age / 60:.0f} minutes old, so it wasn't recorded")
     print(f"{len(rows)} trains seen, {save(rows, folder)} rows new or updated")
 
 

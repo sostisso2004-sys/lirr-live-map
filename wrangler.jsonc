@@ -6,5 +6,7 @@
   "workers_dev": true,
   "build": { "command": "bash build.sh" },
   "assets": { "directory": "./site", "run_worker_first": ["/api/*"] },
+  "triggers": { "crons": ["*/10 * * * *"] },
+  "kv_namespaces": [{ "binding": "SNAPSHOTS" }],
   "observability": { "enabled": true }
 }

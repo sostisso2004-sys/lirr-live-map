@@ -31,11 +31,28 @@ async function live(){
   if(!last.feed)return new Response('{"error":"The MTA feed is not answering"}',{status:502,headers:{...h,"cache-control":"no-store"}});
   return new Response(`{"feed":"${last.feed.body}","alerts":${last.alerts?.body??"null"},"cars":${last.cars?.body??"null"}}`,{headers:h});
 }
+// Every 10 minutes a copy of the feed is kept for three weeks. recorder/record.py collects the copies,
+// so delay history has no holes when GitHub starts a recording late.
+const SLOT=600;
+async function keepSnapshot(env,time){
+  const slot=Math.floor(time/1000/SLOT)*SLOT;let r;
+  for(let n=0;n<3;n++){
+    try{r=await fetch(FEED,{signal:AbortSignal.timeout(8000)});if(r.ok)break}catch(e){console.error(String(e))}
+  }
+  if(!r?.ok)throw new Error("No snapshot for "+slot);
+  await env.SNAPSHOTS.put("feed/"+slot,await r.arrayBuffer(),{expirationTtl:21*86400});
+}
+async function snapshot(env,slot){
+  const body=await env.SNAPSHOTS.get("feed/"+slot,"arrayBuffer");
+  return body?new Response(body,{headers:{"content-type":"application/x-protobuf","cache-control":"public, max-age=86400"}}):new Response("No snapshot",{status:404});
+}
 export default{
-  async fetch(request){
+  async scheduled(event,env){await keepSnapshot(env,event.scheduledTime)},
+  async fetch(request,env){
     const{pathname}=new URL(request.url);
-    if(pathname!=="/api/live")return new Response("Not found",{status:404});
     if(request.method!=="GET"&&request.method!=="HEAD")return new Response("Not allowed",{status:405});
+    const kept=pathname.match(/^\/api\/snapshot\/(\d{10})$/);if(kept)return snapshot(env,kept[1]);
+    if(pathname!=="/api/live")return new Response("Not found",{status:404});
     return live();
   }
 };
