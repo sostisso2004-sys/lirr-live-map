@@ -1,0 +1,10 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "lirr-live-train-map",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "build": { "command": "bash build.sh" },
+  "assets": { "directory": "./site", "run_worker_first": ["/api/*"] },
+  "observability": { "enabled": true }
+}

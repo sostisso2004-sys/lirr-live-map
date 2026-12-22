@@ -1,5 +1,5 @@
 // The relay: fetches the MTA's data at most once every 15 seconds per Cloudflare location and
-// hands visitors that copy, so their browsers never contact the MTA. Runs on Cloudflare Pages.
+// hands visitors that copy, so their browsers never contact the MTA. Runs as a Cloudflare Worker (wrangler.jsonc); the page itself is served from site/.
 const FEED="https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/lirr%2Fgtfs-lirr";
 const ALERTS="https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/camsys%2Flirr-alerts.json";
 const CARS="https://backend-unified.mylirr.org/locations?geometry=NONE&railroad=LIRR";
@@ -25,9 +25,17 @@ async function refresh(){
     load("alerts",ALERTS,60,json),
     load("cars",CARS,30,json,{"Accept-Version":"3.0"})]);
 }
-export async function onRequestGet(){
+async function live(){
   await refresh();
   const h={"content-type":"application/json; charset=utf-8","cache-control":"public, max-age=10"};
   if(!last.feed)return new Response('{"error":"The MTA feed is not answering"}',{status:502,headers:{...h,"cache-control":"no-store"}});
   return new Response(`{"feed":"${last.feed.body}","alerts":${last.alerts?.body??"null"},"cars":${last.cars?.body??"null"}}`,{headers:h});
 }
+export default{
+  async fetch(request){
+    const{pathname}=new URL(request.url);
+    if(pathname!=="/api/live")return new Response("Not found",{status:404});
+    if(request.method!=="GET"&&request.method!=="HEAD")return new Response("Not allowed",{status:405});
+    return live();
+  }
+};

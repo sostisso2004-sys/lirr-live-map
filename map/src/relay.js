@@ -1,4 +1,4 @@
-// On the public site every visitor reads our own relay (functions/api/live.js), one request for everything.
+// On the public site every visitor reads our own relay (worker/index.js), one request for everything.
 // Opened from disk, or on the old GitHub address, the page asks the MTA directly.
 const RELAY=location.protocol!=="file:"&&!/(^|\.)github\.io$/.test(location.hostname);
 const POLL_MS=RELAY?30000:20000;

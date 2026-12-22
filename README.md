@@ -6,7 +6,7 @@ Car details come from the system behind the MTA's TrainTime app, which is not an
 **Map:** https://sostisso2004-sys.github.io/lirr-live-map/
 
 - `map/`: the map. It reads the MTA's live feed in your browser. `python3 map/build.py` packs it into one page.
-- `functions/api/live.js`: the relay. On Cloudflare Pages it fetches the MTA's data and hands visitors that copy, as the MTA's terms require. `build.sh` builds the site there into `site/`.
+- `worker/index.js`: the relay. As a Cloudflare Worker (`wrangler.jsonc`) it fetches the MTA's data and hands visitors that copy, as the MTA's terms require. `build.sh` builds the site there into `site/`.
 - `recorder/`: saves how late every train runs, on a schedule.
 - `data/`: the recordings, one CSV per service day. Columns are explained in `recorder/README.md`.
 
