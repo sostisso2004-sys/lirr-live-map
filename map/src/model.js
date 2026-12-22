@@ -63,7 +63,7 @@ function planTrain(t,now){ // -> null when the train is not running at the momen
     if(!w.length)return null;
     if(!v&&now>w[w.length-1][0]+90)return null;
   }
-  return{id:t.id,num:t.id.split("_")[2]||t.id,route:t.route,shape,S,w,waiting,fix:v?v.time:0};
+  return{id:t.id,date:t.date,lead:v?v.lead:"",num:t.id.split("_")[2]||t.id,route:t.route,shape,S,w,waiting,fix:v?v.time:0};
 }
 function distAt(plan,now){
   const w=plan.w;if(now<=w[0][0])return w[0][1];

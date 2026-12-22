@@ -27,7 +27,7 @@ function decodeFeed(bytes){
     }
     if(vp){
       const p=sub(vp,2);
-      get(sub(vp,1)).veh={lat:p?one(p,1):null,lon:p?one(p,2):null,status:one(vp,4)??2,time:one(vp,5)||0,stop:str(one(vp,7))};
+      get(sub(vp,1)).veh={lat:p?one(p,1):null,lon:p?one(p,2):null,status:one(vp,4)??2,time:one(vp,5)||0,stop:str(one(vp,7)),lead:vp[8]?str(one(sub(vp,8),2)):""};
     }
   }
   return{time:one(pb(msg[1][0]),3),trips:[...trips.values()]};

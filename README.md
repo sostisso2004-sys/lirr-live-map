@@ -1,5 +1,7 @@
-# LIRR live map
-Every Long Island Rail Road train on a 3D map, with departure boards, delays and service alerts.
+# LIRR Live Train Map
+Every Long Island Rail Road train on a 3D map, with departure boards, delays, service alerts, and car counts and crowding for each train.
+
+Car details come from the system behind the MTA's TrainTime app, which is not an official public feed. If it stops answering, the rest of the map keeps working.
 
 **Map:** https://sostisso2004-sys.github.io/lirr-live-map/
 

@@ -4,6 +4,7 @@ const $=id=>document.getElementById(id),root=document.documentElement;
 const calm=matchMedia("(prefers-reduced-motion: reduce)").matches,phone=()=>innerWidth<=640;
 const clock=t=>new Date(t*1000).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/New_York"});
 const nowS=()=>Date.now()/1000;
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
 
 /* ---------- day and night follow the sun over Long Island ---------- */
 function sunUp(t){
@@ -64,10 +65,10 @@ function paintRail(){
 }
 
 /* ---------- trains ---------- */
-const trains=new Map();let feed=null,station=null,back=null,alerts=[],alertsOK=null;let feedTime=0,feedOK=null,branch=null,sel=null;
+const trains=new Map();let carsBy=new Map(),carsTime=0,crowd=false;let feed=null,station=null,back=null,alerts=[],alertsOK=null;let feedTime=0,feedOK=null,branch=null,sel=null;
 const a={x:0,y:0},b={x:0,y:0};
 const tone={};const shown=t=>!branch||t.plan.route===branch||t===sel;
-const MAXI=2400;
+const MAXI=2400;const UNKNOWN=8; // cars drawn when the count is not reported
 const trainLayer={id:"trains",type:"custom",renderingMode:"3d",
   onAdd(m,gl){
     this.cam=new THREE.Camera();this.scene=new THREE.Scene();
@@ -77,30 +78,35 @@ const trainLayer={id:"trains",type:"custom",renderingMode:"3d",
     this.mats={body:new THREE.MeshLambertMaterial({color:"#f7f9f8"}),glass:new THREE.MeshLambertMaterial({color:"#27363c"}),roof:new THREE.MeshLambertMaterial({color:"#ffffff"}),edge:new THREE.MeshBasicMaterial({color:"#ffffff"})};
     const add=(g,m)=>{const i=new THREE.InstancedMesh(g,m,MAXI);i.frustumCulled=false;i.count=0;this.scene.add(i);return i};
     this.parts=[add(box(.95,1,.08,.5),this.mats.roof),add(box(.951,1.01,.5,.78),this.mats.glass),add(box(.95,1,.78,.88),this.mats.body),add(box(.93,.86,.88,1),this.mats.roof)];
+    this.double=[add(box(.95,1,.08,.42),this.mats.roof),add(box(.951,1.01,.42,.68),this.mats.glass),add(box(.95,1,.68,.9),this.mats.body),add(box(.951,1.01,.9,1.16),this.mats.glass),add(box(.95,1,1.16,1.26),this.mats.body),add(box(.93,.86,1.26,1.4),this.mats.roof)];
+    for(const p of[this.double[0],this.double[5]])p.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(MAXI*3),3);
     for(const i of[0,3])this.parts[i].instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(MAXI*3),3);
     this.r=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true});this.r.autoClear=false;
   },
   render(gl,mat){
     const c=map.getCenter(),mc=maplibregl.MercatorCoordinate.fromLngLat(c),k=mc.meterInMercatorCoordinateUnits();
     const cx=(c.lng+73)*KX,cy=(c.lat-40.7)*KY,kx=1/360/KX,ky=k; // local metres -> mercator
-    const M=new THREE.Matrix4(),pos=new THREE.Matrix4(),col=new THREE.Color();let n=0;
-    const W=size().w,LEN=size().l,CARS=size().n;
+    const M=new THREE.Matrix4(),pos=new THREE.Matrix4(),col=new THREE.Color(),top=new THREE.Color(),dark=new THREE.Color("#39464a");let n=0,n2=0;
+    const{w:W,l:LEN}=size();
     for(const t of trains.values()){
       if(!shown(t))continue;
       const big=t===sel?1.25:1,w=W*(W>5?big:1),l=LEN*(W>5?big:1);col.set(tone[t.plan.route+night]??=ink(t.plan.route));
+      const cars=carsOf(t.plan),CARS=cars?cars.length:UNKNOWN,dbl=isDouble(t.plan,cars),heat=crowd||t===sel;
       const total=l*CARS,sh=t.plan.shape,front=Math.min(sh.len,t.d+total/2),lo=Math.max(0,Math.min(front-total,sh.len-total));
-      for(let i=0;i<CARS&&n<MAXI;i++){
+      for(let i=0;i<CARS&&n<MAXI&&n2<MAXI;i++){
+        const car=cars?.[CARS-1-i],eng=car?.engine,two=dbl&&!eng;
         pointAt(sh,lo+l*i,a);pointAt(sh,lo+l*(i+1),b);
         const dx=b.x-a.x,dy=b.y-a.y,h=Math.hypot(dx,dy)||1,ux=dx/h,uy=dy/h,off=w*.62;
         const x=(a.x+b.x)/2+uy*off-cx,y=mercY((a.y+b.y)/2-ux*off,cy);
         pos.set(ux*l,-uy*w,0,x, uy*l,ux*w,0,y, 0,0,w*1.15,0, 0,0,0,1);
-        for(const p of this.parts)p.setMatrixAt(n,pos);
-        this.parts[0].setColorAt(n,col);this.parts[3].setColorAt(n,col);n++;
+        const set=two?this.double:this.parts,k=two?n2++:n++;for(const p of set)p.setMatrixAt(k,pos);
+        if(heat&&!eng&&(car?.level||crowd))top.set(LEVEL_COLOR[car?.level||0]);else top.copy(eng?dark:col);
+        set[0].setColorAt(k,crowd&&!eng?top:col);set[set.length-1].setColorAt(k,top);
       }
     }
-    for(const p of this.parts){p.count=n;p.instanceMatrix.needsUpdate=true;if(p.instanceColor)p.instanceColor.needsUpdate=true}
+    for(const p of[...this.parts,...this.double]){p.count=this.parts.includes(p)?n:n2;p.instanceMatrix.needsUpdate=true;if(p.instanceColor)p.instanceColor.needsUpdate=true}
     M.fromArray(mat);M.multiply(new THREE.Matrix4().set(kx,0,0,mc.x, 0,-ky,0,mc.y, 0,0,k,0, 0,0,0,1));
-    this.cam.projectionMatrix=M;this.r.resetState();if(n){this.r.clearDepth();this.r.render(this.scene,this.cam)}this.r.resetState();
+    this.cam.projectionMatrix=M;this.r.resetState();if(n+n2){this.r.clearDepth();this.r.render(this.scene,this.cam)}this.r.resetState();
   }};
 // north offset in local metres, corrected so far-away trains still sit exactly on the mercator track
 function mercY(y,cy){
@@ -108,8 +114,8 @@ function mercY(y,cy){
   return(f(lat)-f(lc))*6378137*Math.cos(lc*Math.PI/180);
 }
 function size(){ // real size up close, large enough to see and tap when zoomed out
-  const z=map.getZoom(),mpp=40075016*.757/512/2**z,px=Math.max(5.5,Math.min(9,5.5+(z-9)*.7)),w=Math.max(4,px*mpp),l=Math.max(26,w*2.1);
-  return{w,l,n:Math.max(3,Math.min(10,Math.round(260/l)))};
+  const z=map.getZoom(),mpp=40075016*.757/512/2**z,px=Math.max(5.5,Math.min(9,5.5+(z-9)*.7)),w=Math.max(4,px*mpp),l=Math.max(26,Math.max(4,Math.min(16,4.2+(z-9)*1.8))*mpp);
+  return{w,l};
 }
 const ll=(t,o=0)=>{pointAt(t.plan.shape,t.d+o,a);return[a.x/KX-73,a.y/KY+40.7]};
 
@@ -122,8 +128,8 @@ function drawLabels(){
   if(cv.width!==w*dpr||cv.height!==h*dpr){cv.width=w*dpr;cv.height=h*dpr}
   g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);g.textBaseline="middle";g.lineJoin="round";
   const z=map.getZoom(),used=[],bd=map.getBounds();
-  labelBoxes.length=0;for(const id of["stationBtn","branchBtn","alertBtn","home","branches","stations","alerts","sheet","board"]){const r=$(id).getBoundingClientRect();if(r.width)used.push([r.left-4,r.top-4,r.right+4,r.bottom+4])}
-  used.push([0,0,250,72]);
+  labelBoxes.length=0;for(const id of["stationBtn","branchBtn","alertBtn","crowdBtn","legend","home","branches","stations","alerts","sheet","board"]){const r=$(id).getBoundingClientRect();if(r.width)used.push([r.left-4,r.top-4,r.right+4,r.bottom+4])}
+  used.push([0,0,300,72]);
   const hit=q=>used.some(u=>q[0]<u[2]&&q[2]>u[0]&&q[1]<u[3]&&q[3]>u[1]);
   for(const t of trains.values()){ // trains the LIRR counts as late: 6 minutes or more
     if(!shown(t)||t===sel)continue;const m=lateBy(t);if(m<6)continue;
@@ -147,9 +153,16 @@ function drawLabels(){
 const dark=c=>{const n=parseInt(c.slice(1),16);return(n>>16)*.299+(n>>8&255)*.587+(n&255)*.114<150};
 
 /* ---------- live feed ---------- */
+let carsTried=0;
+async function pollCars(){
+  carsTried=nowS();
+  try{carsBy=await fetchCars();carsTime=nowS()}catch(e){console.error(e);if(nowS()-carsTime>180)carsBy=new Map()}
+}
+const carsOf=p=>p&&carsBy.get((p.date||dayOf(nowS()))+"_"+p.num)||null;
+const isDouble=(p,c)=>c?c.some(x=>x.double):/^(4\d\d|5\d\d|50[0-2]\d)$/.test(p.lead||"");
 async function poll(){
   try{
-    const f=await fetchFeed(),now=nowS(),live=new Set();feedTime=f.time;feed=f;feedOK=true;
+    const[f]=await Promise.all([fetchFeed(),nowS()-carsTried>55?pollCars():null]),now=nowS(),live=new Set();feedTime=f.time;feed=f;feedOK=true;
     for(const t of f.trips){
       const plan=planTrain(t,now);if(!plan)continue;live.add(t.id);
       const old=trains.get(t.id);if(old){old.plan=plan;old.miss=0}else trains.set(t.id,{plan,d:distAt(plan,now)});
@@ -205,13 +218,31 @@ function select(t,from=null){
   const s=t.plan.S,c=ink(t.plan.route),r=RAIL.routes[t.plan.route]?.[0]||"LIRR";
   $("sheet").style.setProperty("--c",c);$("sheet").style.setProperty("--ct",dark(c)?"#fff":"#121212");
   $("dest").textContent=RAIL.stops[s[s.length-1].id][0];$("sub").textContent=`${r}, train ${t.plan.num}`;
-  drawSheet();$("stops").querySelector(".at")?.scrollIntoView({block:"center"});if(t.future){ride=false;rideBtn();dirty=true}else startRide();
+  drawSheet();$("sheet").scrollTop=0;if(t.future){ride=false;rideBtn();dirty=true}else startRide();
 }
 function deselect(){sel=null;station=null;back=null;ride=false;$("board").hidden=true;$("sheet").hidden=true;document.body.classList.remove("open");dirty=true}
 $("close").onclick=deselect;
 const lateBy=t=>{const S=t.plan.S,i=t.plan.waiting?0:nextStop(t),s=S[i<0?S.length-1:i];return s.delay==null?0:Math.round(s.delay/60)};
 const nextStop=t=>t.plan.S.findIndex(s=>s.d>t.d+25);
-let sheetKey="";
+let sheetKey="",carsKey="";
+const keys=l=>{const d=el("div","keys");for(const k of l){const s=el("span"),i=el("i");i.style.background=LEVEL_COLOR[k];s.append(i,LEVEL_NAME[k]);d.append(s)}return d};
+function drawCars(p){ // the train from front to rear, one box per car
+  const box=$("cars"),cars=carsOf(p),d=describeCars(cars),key=p.id+JSON.stringify(cars)+isDouble(p,cars);if(key===carsKey)return;carsKey=key;box.hidden=false;
+  if(!cars){box.replaceChildren(el("p","",(isDouble(p,null)?"Double-decker train. ":"")+"Number of cars not reported"+(p.fix?"":" yet")));return}
+  const title=`${d.n} ${d.double?"double-decker ":""}${d.n===1?"car":"cars"}`+(cars.some(c=>c.engine)?" and an engine":""),row=el("div","train"),ends=el("div","ends"),said=[];let k=0;
+  for(const c of cars){
+    const b=el("div","car"+(c.engine?" engine":c.double?" double":"")+(c.level?"":" none"));
+    if(!c.engine){k++;b.append(el("b","",k));b.style.setProperty("--k",LEVEL_COLOR[c.level]);if(c.level===5)b.style.color="#fff";
+      const t=`Car ${k}: ${LEVEL_NAME[c.level].toLowerCase()}`+(c.pax!==null&&c.level?`, about ${c.pax} riders`:"");b.title=t;said.push(t)}
+    else b.title="Engine";
+    row.append(b);
+  }
+  row.setAttribute("role","img");row.setAttribute("aria-label",`From the front. ${said.join(". ")}`);ends.append(el("span","","Front"),el("span","","Rear"));
+  const lv=[...new Set(cars.filter(c=>!c.engine).map(c=>c.level))].sort();
+  box.replaceChildren(el("p","",title+(d.room?`. ${d.room}`:"")),row,ends,d.known?keys(lv):el("div","none","Crowding isn't measured on this train."));
+}
+function setCrowd(o){crowd=o;$("crowdBtn").setAttribute("aria-pressed",String(o));$("legend").hidden=!o;if(o&&!$("legend").firstChild)$("legend").append(keys([1,2,3,4,5,0]));dirty=true}
+$("crowdBtn").onclick=()=>{pop(null);setCrowd(!crowd)};
 function drawSheet(){
   const t=sel;if(!t)return;const p=t.plan,S=p.S,now=nowS(),name=s=>RAIL.stops[s.id][0];
   let i=nextStop(t);const stopped=S.findIndex(s=>Math.abs(s.d-t.d)<=25);
@@ -220,6 +251,7 @@ function drawSheet(){
   const ref=S[p.waiting?0:i<0?S.length-1:i],late=ref.delay==null?null:Math.round(ref.delay/60);
   $("late").textContent=t.canceled?"":late==null?(t.future?"Scheduled":"No timing reported"):p.waiting&&S[0].dep?`Leaves ${clock(S[0].dep)}`+(late>=2?`, ${late} min late`:""):late>=2?`Running ${late} min late`:late<=-2?`${-late} min early`:"On time";
   $("late").classList.toggle("bad",late>=6);
+  drawCars(p);
   const at=p.waiting?0:stopped>=0?stopped:i,key=p.id+at+S.map(s=>s.arr+s.dep).join();
   if(key!==sheetKey){const fresh=!sheetKey.startsWith(p.id+at);sheetKey=key;const ol=$("stops"),top=ol.scrollTop;
     ol.replaceChildren(...S.map((s,j)=>{const li=document.createElement("li"),m=document.createElement("time");li.className=j===at?"at":s.d<t.d?"past":"";m.textContent=s.arr||s.dep?clock(s.arr||s.dep):"";li.append(name(s)+(s.track&&j>=at?`, track ${s.track}`:""),m);return li}));
@@ -263,8 +295,8 @@ map.getCanvas().addEventListener("keydown",()=>{if(ride){ride=false;rideBtn()}})
 addEventListener("keydown",e=>{if(e.key==="Escape"){if(popOpen())pop(null);else deselect()}});
 
 function nearest(p,r){
-  let best=null,bd=r;const sz=size(),span=sz.l*sz.n;
-  for(const t of trains.values())if(shown(t))for(const k of[-.4,-.2,0,.2,.4]){const q=map.project(ll(t,k*span)),d=Math.hypot(q.x-p.x,q.y-p.y);if(d<bd){bd=d;best=t}}
+  let best=null,bd=r;const sz=size();
+  for(const t of trains.values())if(shown(t))for(const k of[-.4,-.2,0,.2,.4]){const q=map.project(ll(t,k*sz.l*(carsOf(t.plan)?.length||UNKNOWN))),d=Math.hypot(q.x-p.x,q.y-p.y);if(d<bd){bd=d;best=t}}
   return best;
 }
 map.on("click",e=>{
@@ -283,7 +315,6 @@ map.on("move",()=>{dirty=true;$("home").hidden=!sel&&!station&&map.getZoom()<11.
 
 /* ---------- stations ---------- */
 const mins=s=>{const m=Math.max(0,Math.round(s/60));return m<1?"under a minute":m<60?m+" min":`${Math.floor(m/60)} hr ${m%60} min`};
-const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
 let more={},boardKey="";
 function openStation(id){
   pop(null);sel=null;ride=false;back=null;station=id;more={};boardKey="";$("sheet").hidden=true;$("board").hidden=false;$("home").hidden=false;document.body.classList.add("open");
@@ -300,6 +331,8 @@ function depRow(d,now){
   const st=d.canceled?"Canceled":d.held?"Due out now":late>=2?`${late} min late`:!d.live?"Scheduled":d.delay==null?"":"On time";
   const sm=el("small");if(tr)sm.append(tr+(st?", ":""));if(st)sm.append(el("span",d.canceled||late>=6?"bad":"",tr?st.replace(/^[A-Z]/,c=>c.toLowerCase()):st));
   m.append(el("strong","",RAIL.stops[S[S.length-1].id][0]),sm);
+  const info=d.canceled?null:describeCars(carsOf({date:d.date,num:d.id.split("_")[2]}));
+  if(info)m.append(el("small","",`${info.n} ${info.double?"double-decker ":""}${info.n===1?"car":"cars"}`+(info.room?`. ${info.room}`:"")));
   const w=Math.round((d.time-now)/60);r.append(el("strong","",w<1?"Now":w<60?w+" min":clock(d.time)),el("small","",w<60?clock(d.time):""));
   b.append(i,m,r);b.onclick=()=>openDeparture(d);return b;
 }
@@ -307,7 +340,7 @@ function drawBoard(){
   const now=nowS(),box=$("stBody"),al=alertsFor(alerts,station,now);
   if(!feed){if(boardKey!=="wait"){boardKey="wait";box.replaceChildren(el("p","none",feedOK===false?"Can't reach the MTA for departures. Trying again.":"Loading departures"))}return}
   const all=departures(station,feed,now,isWaiting),stale=now-feedTime>180;
-  const key=JSON.stringify([all.map(d=>[d.id,d.time,d.delay,d.track,d.canceled,d.held,Math.round((d.time-now)/60)]),al.map(a=>a.id),more,stale,night]);if(key===boardKey)return;boardKey=key;
+  const key=JSON.stringify([all.map(d=>[d.id,d.time,d.delay,d.track,d.canceled,d.held,Math.round((d.time-now)/60),describeCars(carsOf({date:d.date,num:d.id.split("_")[2]}))]),al.map(a=>a.id),more,stale,night]);if(key===boardKey)return;boardKey=key;
   const f=document.activeElement?.dataset?.k,top=box.scrollTop,out=[];
   if(stale)out.push(el("p","none",`Can't reach the MTA. Times are from ${clock(feedTime)}.`));
   for(const a of al)out.push(alertCard(a,now));
@@ -323,11 +356,11 @@ function openDeparture(d){
   const t=trains.get(d.id),from=station;if(t&&!d.canceled)return select(t,from);
   select({future:true,canceled:d.canceled,date:d.date,id:d.id,d:-1,plan:futurePlan(d)},from);
 }
-function futurePlan(d){const S=(d.S||schedStops(d.sched)).map((s,i)=>({...s,d:i}));return{id:d.id,num:d.id.split("_")[2]||d.id,route:d.route,S,waiting:true,fix:0,w:[]}}
+function futurePlan(d){const S=(d.S||schedStops(d.sched)).map((s,i)=>({...s,d:i}));return{id:d.id,date:d.date,num:d.id.split("_")[2]||d.id,route:d.route,S,waiting:true,fix:0,w:[]}}
 function refreshFuture(){ // a train opened before it left: follow it once it is on the map
   const live=trains.get(sel.id);if(live&&!sel.canceled){const b=back;select(live,b);ride=false;rideBtn();return}
   const t=feed.trips.find(t=>t.id===sel.id&&(!t.date||t.date===sel.date));
-  if(t){sel.canceled=t.canceled;if(t.stops.some(s=>s.dep))sel.plan=futurePlan({id:t.id,route:sel.plan.route,S:t.stops})}
+  if(t){sel.canceled=t.canceled;if(t.stops.some(s=>s.dep))sel.plan=futurePlan({id:t.id,date:sel.date,route:sel.plan.route,S:t.stops})}
 }
 function drawFound(){
   const q=$("find").value.trim().toLowerCase();let l=[...names].sort((x,y)=>x.n.localeCompare(y.n)).filter(s=>s.id!=="86");

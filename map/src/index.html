@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>LIRR live map</title>
+<title>LIRR Live Train Map</title>
+<meta property="og:title" content="LIRR Live Train Map">
+<meta property="og:description" content="Every Long Island Rail Road train, moving on a 3D map.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Every Long Island Rail Road train, moving on a 3D map.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,13 +16,15 @@
 <div id="map"></div>
 <canvas id="labels" aria-hidden="true"></canvas>
 <header>
-  <h1>LIRR live</h1>
+  <h1>LIRR Live Train Map</h1>
   <p id="status" role="status">Loading the map</p>
   <nav>
     <button id="stationBtn" aria-expanded="false" aria-controls="stations">Stations</button>
     <button id="branchBtn" aria-expanded="false" aria-controls="branches">All branches</button>
     <button id="alertBtn" aria-expanded="false" aria-controls="alerts">Alerts</button>
+    <button id="crowdBtn" aria-pressed="false">Crowding</button>
   </nav>
+  <div id="legend" hidden></div>
   <div id="stations" class="pop" hidden><input id="find" type="search" placeholder="Find a station" aria-label="Find a station" autocomplete="off"><div id="found"></div></div>
   <div id="branches" class="pop" hidden></div>
   <div id="alerts" class="pop" hidden></div>
@@ -38,6 +42,7 @@
   </div>
   <div class="now"><strong id="next"></strong><span id="late"></span></div>
   <button id="ride">Ride along</button>
+  <div id="cars" hidden></div>
   <ol id="stops"></ol>
   <p id="fix"></p>
 </section>
@@ -49,6 +54,7 @@
 <script>const TIMES=/*INLINE times.json*/null;</script>
 <script>/*INLINE feed.js*/</script>
 <script>/*INLINE model.js*/</script>
+<script>/*INLINE consist.js*/</script>
 <script>/*INLINE board.js*/</script>
 <script>/*INLINE app.js*/</script>
 </body>
