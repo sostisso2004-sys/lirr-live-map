@@ -8,8 +8,7 @@ let W=null,R=null,cam=null,open=false,train=null,view="cab",night=false,yaw=0,pi
 const root=document.createElement("section");root.id="ride3d";root.setAttribute("aria-label","3D ride");
 root.innerHTML=`<canvas tabindex="0" aria-label="3D view. Drag to look around."></canvas><p class="load" role="status">Building the 3D world</p>
 <div class="head"><strong class="to"></strong><span class="tn"></span></div><button class="x" aria-label="Close the 3D ride">&#215;</button>
-<div class="dash"><div class="spd"><b>0</b><span>mph</span></div><div class="nx"><strong></strong><span></span></div><div class="btn"><button class="view"></button><button class="sun"></button><button class="swap">Next train</button></div></div>
-<p class="note">Live train positions, speed worked out from station times. Real buildings, tracks and terrain; colors, windows, parked cars and most trees are filled in. &copy; OpenStreetMap contributors, Overture Maps</p>`;
+<div class="dash"><div class="spd"><b>0</b><span>mph</span></div><div class="nx"><strong></strong><span></span></div><div class="btn"><button class="view"></button><button class="sun"></button><button class="swap">Next train</button></div><p class="note">Live train positions, speed worked out from station times. Real buildings, tracks and terrain; colors, windows, parked cars and most trees are filled in. &copy; OpenStreetMap contributors, Overture Maps</p></div>`;
 document.body.append(root);
 
 /* ---------- live trains on this stretch ---------- */

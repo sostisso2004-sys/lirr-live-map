@@ -144,7 +144,7 @@ gl_FragColor=show(c);}`}));
   // ---------- stations
   const signs=[],lamps=[];
   const sign=(name)=>{const c=document.createElement("canvas");c.width=512;c.height=80;const g=c.getContext("2d");g.fillStyle="#123a78";g.fillRect(0,0,512,80);g.fillStyle="#fff";g.font="600 50px Archivo,Arial,sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(name,256,43,490);const t=new THREE.CanvasTexture(c);t.anisotropy=8;
-    return new THREE.ShaderMaterial({uniforms:{...U,map:{value:t}},side:THREE.DoubleSide,vertexShader:"varying vec2 q;varying vec3 vP;void main(){q=uv;vec4 p=modelMatrix*vec4(position,1.);vP=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}",fragmentShader:SKY+"uniform sampler2D map;varying vec2 q;varying vec3 vP;void main(){vec3 c=texture2D(map,gl_FrontFacing?q:vec2(1.-q.x,q.y)).rgb;gl_FragColor=show(fogged(c*c*mix(.95,1.1,night),vP));}"})};
+    return new THREE.ShaderMaterial({uniforms:{...U,map:{value:t}},vertexShader:"varying vec2 q;varying vec3 vP;void main(){q=uv;vec4 p=modelMatrix*vec4(position,1.);vP=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}",fragmentShader:SKY+"uniform sampler2D map;varying vec2 q;varying vec3 vP;void main(){vec3 c=texture2D(map,gl_FrontFacing?q:vec2(1.-q.x,q.y)).rgb;gl_FragColor=show(fogged(c*c*mix(.95,1.1,night),vP));}"})};
   const centers=[],signMat={};
   for(const[name,...f]of data.plats){
     const ring=path(f),sh=new THREE.Shape(ring.map(q=>new THREE.Vector2(q[0],q[1])));let lo=1e9,hi=-1e9;for(const q of ring){const s=nearest(eb,q[0],q[1]).s;lo=Math.min(lo,s);hi=Math.max(hi,s)}
