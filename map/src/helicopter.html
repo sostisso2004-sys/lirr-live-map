@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Helicopter view test</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden}
+body{display:flex;flex-direction:column;background:#11191d;color:#fff;font:16px/1.4 system-ui,"Helvetica Neue",Arial,sans-serif;--c:#4d5357}
+#view{position:relative;flex:1;min-height:0}#view gmp-map-3d{position:absolute;inset:0;width:100%;height:100%}
+#grab{position:absolute;inset:0 0 56px;touch-action:none;cursor:grab}#grab:active{cursor:grabbing}#grab:focus-visible{outline:3px solid #6bb2ff;outline-offset:-3px}
+#bar{border-top:3px solid var(--c);padding:12px calc(16px + env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px));display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px}
+#bar div:first-child{flex:1 1 220px}#to{display:block;font-size:20px;line-height:1.2}#next{color:#c3cecd}#note{flex:0 0 100%;margin:0;font-size:12px;line-height:1.35;color:#93a19f}
+.btn{display:flex;gap:8px}button{font:inherit;font-weight:600;color:#fff;background:#2b383d;border:0;border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer}button:hover{background:#3a4a50}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #6bb2ff;outline-offset:2px}a{color:#9fd0ff}
+#setup{margin:auto;max-width:460px;padding:24px;overflow:auto}h1{margin:0 0 8px;font-size:26px;line-height:1.15}#setup p{margin:0 0 14px}#setup ol{margin:0 0 18px;padding-left:22px}#setup li{margin-bottom:8px}
+label{display:block;font-weight:600;margin-bottom:6px}input{width:100%;height:48px;font:inherit;padding:0 12px;border-radius:8px;border:1px solid #55656b;background:#1b262b;color:#fff;margin-bottom:12px}
+.err{color:#ff9a8d;font-weight:600}.err:empty{display:none}.soft{color:#aebbb9;font-size:14px}
+#say{position:absolute;left:16px;top:16px;max-width:min(460px,calc(100% - 32px));margin:0;padding:8px 14px;border-radius:10px;background:#11191de6;pointer-events:none;font-weight:600}#say:empty{display:none}
+@media(max-width:640px){.btn{width:100%}.btn button{flex:1 1 auto;padding:0 8px;white-space:nowrap;font-size:15px}}
+</style>
+</head>
+<body>
+<form id="setup" hidden autocomplete="off">
+  <h1>Helicopter view test</h1>
+  <p>Follow a live LIRR train from the air, over Google's 3D imagery.</p>
+  <ol>
+    <li>Open <a href="https://developers.google.com/maps/demo-key" target="_blank" rel="noopener">Google's demo key page</a> with a personal Google account and press "Get a Demo Key". It needs no credit card.</li>
+    <li>Paste the key here.</li>
+  </ol>
+  <p class="err" id="err" role="alert"></p>
+  <label for="key">Demo key</label><input id="key" type="password" spellcheck="false" autocapitalize="off" required>
+  <button>Start flying</button>
+  <p class="soft" style="margin-top:14px">The key stays in this browser. It's sent only to Google, never to this site.</p>
+</form>
+<div id="view" hidden><div id="grab" tabindex="0" role="application" aria-label="3D view. Drag or use the arrow keys to turn, scroll or pinch to zoom."></div><p id="say" role="status"></p></div>
+<div id="bar" hidden>
+  <div><strong id="to">Finding a train</strong><span id="next"></span></div>
+  <div class="btn"><button id="swap">Next train</button><button id="orbit" aria-pressed="true">Stop circling</button><button id="forget">Remove key</button></div>
+  <p id="note">Live train positions from the MTA, unofficial. The train is drawn on top of Google's imagery, which was taken earlier. Google's <a href="https://maps.google.com/help/terms_maps/" target="_blank" rel="noopener">Maps terms</a> and <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">privacy policy</a> apply to this page.</p>
+</div>
+<script>const RAIL=/*INLINE rail.json*/null;</script>
+<script>const GROUND=/*INLINE ground.json*/null;</script>
+<script>/*INLINE relay.js*/</script>
+<script>/*INLINE feed.js*/</script>
+<script>/*INLINE model.js*/</script>
+<script>/*INLINE consist.js*/</script>
+<script>/*INLINE helicopter.js*/</script>
+</body>
+</html>

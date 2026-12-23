@@ -17,3 +17,6 @@ Not affiliated with the MTA. Train data: MTA. Map data: OpenStreetMap contributo
 
 ## 3D ride
 `static/ride/` is the driver's view. It loads only when someone presses "3D ride". `freeport.json` holds the stretch from Valley Stream to Freeport and is made by `map/tools/ride.py` from Overture Maps extracts and public terrain tiles. Buildings, their heights, roads, tracks, platforms and terrain are real; colors, windows, roof styles, parked cars and most trees are filled in.
+
+## Helicopter view (test)
+`/helicopter.html` follows a live train over Google's 3D imagery. Each tester pastes their own Google key, which stays in their browser; never commit a key here. The page isn't linked from the map because Google's terms don't allow its maps to be used near, or linked with, a map that isn't Google's.

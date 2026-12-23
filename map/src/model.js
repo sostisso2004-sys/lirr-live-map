@@ -73,3 +73,14 @@ function distAt(plan,now){
   }
   return w[w.length-1][1];
 }
+// between stations: speed up, cruise, slow down, using the same live times as the map
+function smoothAt(plan,t){
+  const w=plan.w,A=.85;if(t<=w[0][0])return w[0][1];
+  for(let i=1;i<w.length;i++)if(t<w[i][0]){
+    const[a,x]=w[i-1],[b,y]=w[i],D=y-x,T=b-a,u=t-a;if(D<1||T<=0)return x;
+    const rest=i>1?w[i-1][1]-w[i-2][1]<1:x===plan.S[0].d;let v,r;
+    if(rest){const q=T*T-4*D/A;r=q>0?(T-Math.sqrt(q))/2:T/2;v=D/(T-r);const c=v/r;if(u<r)return x+c*u*u/2;if(u>T-r)return y-c*(T-u)**2/2;return x+v*(u-r/2)}
+    const q=T*T-2*D/A;if(q>0){v=A*(T-Math.sqrt(q));r=v/A}else{r=T;v=2*D/T}if(u>T-r)return y-(v/r)*(T-u)**2/2;return x+v*u;
+  }
+  return w[w.length-1][1];
+}

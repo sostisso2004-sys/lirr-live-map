@@ -31,17 +31,6 @@ function onStretch(shape){ // distance along the feed's route -> distance along 
   maps.set(shape,a);return a;
 }
 const along=(m,d)=>{const k=m.k;if(d<=k[0][0])return k[0][1]-(k[0][0]-d);let lo=0,hi=k.length-1;if(d>=k[hi][0])return k[hi][1]+d-k[hi][0];while(hi-lo>1){const c=lo+hi>>1;k[c][0]<=d?lo=c:hi=c}return k[lo][1]+(k[hi][1]-k[lo][1])*(d-k[lo][0])/(k[hi][0]-k[lo][0])};
-// between stations: speed up, cruise, slow down, using the same live times as the map
-function smoothAt(plan,t){
-  const w=plan.w,A=.85;if(t<=w[0][0])return w[0][1];
-  for(let i=1;i<w.length;i++)if(t<w[i][0]){
-    const[a,x]=w[i-1],[b,y]=w[i],D=y-x,T=b-a,u=t-a;if(D<1||T<=0)return x;
-    const rest=i>1?w[i-1][1]-w[i-2][1]<1:x===plan.S[0].d;let v,r;
-    if(rest){const q=T*T-4*D/A;r=q>0?(T-Math.sqrt(q))/2:T/2;v=D/(T-r);const c=v/r;if(u<r)return x+c*u*u/2;if(u>T-r)return y-c*(T-u)**2/2;return x+v*(u-r/2)}
-    const q=T*T-2*D/A;if(q>0){v=A*(T-Math.sqrt(q));r=v/A}else{r=T;v=2*D/T}if(u>T-r)return y-(v/r)*(T-u)**2/2;return x+v*u;
-  }
-  return w[w.length-1][1];
-}
 const lengthOf=t=>{const c=lirr.carsOf(t.plan);return c?c.length:8};
 function here(t,when=now()){const m=onStretch(t.plan.shape);if(!m)return null;const d=smoothAt(t.plan,when);return d>=m.d0-5&&d<=m.d1+5?{m,d,s:along(m,d)}:null}
 function choose(skipId){ // the train with the longest ride left; one just skipped goes to the back
