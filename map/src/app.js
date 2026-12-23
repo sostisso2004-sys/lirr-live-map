@@ -13,8 +13,8 @@ function sunUp(t){
   return Math.asin(Math.sin(40.8*r)*Math.sin(dec)+Math.cos(40.8*r)*Math.cos(dec)*Math.cos(ha))/r>-3;
 }
 const forced=location.hash==="#night"?true:location.hash==="#day"?false:null;
-const DAY={water:"#9cc7d8",land:"#f3f6f3",park:"#d3e5c8",r1:"#c3ccc9",r2:"#d3dad7",r4:"#d9e0dd",bld:"#e3e8e5",trunk:"#46524f",case:"#ffffff",stop:"#ffffff",ring:"#24302e",text:"#14201f",halo:"#f3f6f3",sky:"#cfe4ec"};
-const NIGHT={water:"#0d1c26",land:"#1b282d",park:"#1f3530",r1:"#40525a",r2:"#33434a",r4:"#29383e",bld:"#34454c",trunk:"#a9b7b6",case:"#10191d",stop:"#10191d",ring:"#dfe8e6",text:"#eef3f1",halo:"#16232a",sky:"#0d1c26"};
+const DAY={water:"#a3cfe0",shoal:"#bfe0ea",land:"#f6f8f4",park:"#d5e8ca",r1:"#c3ccc9",r2:"#d3dad7",r4:"#d9e0dd",bld:"#e3e8e5",trunk:"#46524f",case:"#ffffff",stop:"#ffffff",ring:"#24302e",text:"#14201f",halo:"#f6f8f4",sky:"#cfe4ec"};
+const NIGHT={water:"#0a1822",shoal:"#143240",land:"#1a272d",park:"#1d332f",r1:"#40525a",r2:"#33434a",r4:"#29383e",bld:"#34454c",trunk:"#a9b7b6",case:"#10191d",stop:"#10191d",ring:"#dfe8e6",text:"#eef3f1",halo:"#16232a",sky:"#14303e"};
 let night=null,C=DAY;
 
 /* ---------- map ---------- */
@@ -36,31 +36,34 @@ function ink(k){ // lift dark branch colours at night
 }
 const L=(id,type,paint,extra={})=>({id,type,source:id,paint,...extra});
 const round={layout:{"line-cap":"round","line-join":"round"}};
-const map=new maplibregl.Map({container:"map",attributionControl:false,maxPitch:70,minZoom:7.5,maxZoom:18,maxBounds:[[-75,40.1],[-71,41.7]],
+const map=new maplibregl.Map({container:"map",antialias:true,pixelRatio:Math.min(2,devicePixelRatio||1),attributionControl:false,maxPitch:70,minZoom:7.5,maxZoom:18,maxBounds:[[-75,40.1],[-71,41.7]],
   bounds:HOME,fitBoundsOptions:{pitch:phone()?30:42,bearing:-8,padding:phone()?20:{left:30,right:30,top:60,bottom:30}},
   style:{version:8,sources,layers:[
     {id:"bg",type:"background",paint:{"background-color":DAY.water}},
-    L("land","fill",{"fill-antialias":true}),L("park","fill",{}),L("water","fill",{}),
+    {id:"shoal",type:"line",source:"land",paint:{"line-width":wide(8,7,12,12,16,30),"line-blur":wide(8,6,12,10,16,26)},...round},
+    L("land","fill",{"fill-antialias":true}),L("park","fill",{"fill-opacity":["interpolate",["linear"],["zoom"],8.5,.45,11,1]}),L("water","fill",{}),
     L("r4","line",{"line-width":wide(12.5,.5,16,5),"line-opacity":["interpolate",["linear"],["zoom"],12,0,13,1]},{minzoom:12,...round}),
     L("r3","line",{"line-width":wide(12,.6,16,7),"line-opacity":["interpolate",["linear"],["zoom"],11,0,12.5,1]},{minzoom:11,...round}),
     L("r2","line",{"line-width":wide(9,.4,16,9),"line-opacity":["interpolate",["linear"],["zoom"],9,0,10.5,1]},{minzoom:9,...round}),
     L("r1","line",{"line-width":wide(8,.6,16,13)},round),
-    {id:"railcase",type:"line",source:"rail",paint:{"line-width":wide(8,3,12,6,16,16)},...round},
-    L("rail","line",{"line-width":wide(8,1.6,12,3.2,16,8)},round),
+    {id:"railglow",type:"line",source:"rail",paint:{"line-width":wide(8,9,12,18,16,46),"line-blur":wide(8,7,12,14,16,38)},...round},
+    {id:"railcase",type:"line",source:"rail",paint:{"line-width":wide(8,3.6,12,6.4,16,16)},...round},
+    L("rail","line",{"line-width":wide(8,2,12,3.4,16,8)},round),
     L("stops","circle",{"circle-pitch-alignment":"map","circle-radius":wide(8,1.4,12,4,16,11),"circle-stroke-width":wide(8,.8,12,1.6,16,3)}),
     L("bld","fill-extrusion",{"fill-extrusion-height":["get","h"],"fill-extrusion-opacity":.86,"fill-extrusion-vertical-gradient":true},{minzoom:11.5})]}});
 map.touchZoomRotate.enable();
 function theme(){
   const n=forced??!sunUp(nowS());if(n===night)return;night=n;C=n?NIGHT:DAY;root.classList.toggle("night",n);
   const p=(l,k,v)=>map.setPaintProperty(l,k,v);
-  p("bg","background-color",C.water);p("land","fill-color",C.land);p("park","fill-color",C.park);p("water","fill-color",C.water);
+  p("bg","background-color",C.water);p("shoal","line-color",C.shoal);p("land","fill-color",C.land);p("park","fill-color",C.park);p("water","fill-color",C.water);
   p("r1","line-color",C.r1);p("r2","line-color",C.r2);p("r3","line-color",C.r2);p("r4","line-color",C.r4);
   p("railcase","line-color",C.case);p("stops","circle-color",C.stop);p("stops","circle-stroke-color",C.ring);p("bld","fill-extrusion-color",C.bld);
   map.setLight({anchor:"map",color:"#fff",intensity:n?.25:.18,position:[1.3,200,35]});map.setSky({"sky-color":C.sky,"horizon-color":C.sky,"fog-color":C.water,"fog-ground-blend":.7,"horizon-fog-blend":.6,"sky-horizon-blend":.6});
   paintRail();if(trainLayer.mats){trainLayer.mats.body.color.set(n?"#e4ebea":"#f7f9f8");trainLayer.mats.glass.color.set(n?"#ffdf8c":"#27363c");trainLayer.mats.glass.emissive.set(n?"#8a6a20":"#000")}
 }
 function paintRail(){
-  map.setPaintProperty("rail","line-color",routeColor());
+  map.setPaintProperty("rail","line-color",routeColor());map.setPaintProperty("railglow","line-color",routeColor());
+  map.setPaintProperty("railglow","line-opacity",branch?["match",["get","r"],branch,night?.5:.28,0]:night?.34:.16);
   map.setPaintProperty("rail","line-opacity",branch?["match",["get","r"],branch,1,"0",.55,.18]:1);
 }
 
@@ -69,6 +72,54 @@ const trains=new Map();let carsBy=new Map(),carsTime=0,crowd=false;let feed=null
 const a={x:0,y:0},b={x:0,y:0};
 const tone={};const shown=t=>!branch||t.plan.route===branch||t===sel;
 const MAXI=2400;const UNKNOWN=8; // cars drawn when the count is not reported
+const HISTORY=480; // seconds of real travel shown behind each train
+const black=new THREE.Color("#000"),white=new THREE.Color("#fff"),beam=new THREE.Color("#ffe9ae");
+// where a train was at an earlier moment, from the times it reached the stations behind it
+function wasAt(plan,t){
+  if(t>=plan.w[0][0])return distAt(plan,t);
+  const h=plan.past??=(()=>{
+    const[t0,d0]=plan.w[0],o=[];
+    for(const s of plan.S){if(s.d>d0+1)break;for(const x of[s.arr||s.dep,s.dep||s.arr])if(x>0&&x<=t0&&(!o.length||x>=o[o.length-1][0]))o.push([x,s.d])}
+    o.push([t0,d0]);return o})();
+  if(t<=h[0][0])return h[0][1];
+  for(let i=1;i<h.length;i++)if(t<h[i][0])return h[i-1][1]+(h[i][1]-h[i-1][1])*(t-h[i-1][0])/(h[i][0]-h[i-1][0]);
+  return h[h.length-1][1];
+}
+// flat strips that follow the track: a shadow under each train, the trail behind it and its headlight
+const ribbons={
+  max:24000,n:0,q:{x:0,y:0},
+  init(){
+    const g=this.geo=new THREE.BufferGeometry(),A=(k,n)=>{const x=new THREE.BufferAttribute(new Float32Array(this.max*n),n);x.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,x);return x.array};
+    this.P=A("position",3);this.U=A("uvw",4);this.T=A("tint",4);
+    this.mat=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,side:THREE.DoubleSide,uniforms:{night:{value:0}},
+      vertexShader:"attribute vec4 uvw;attribute vec4 tint;varying vec4 q;varying vec4 c;void main(){q=uvw;c=tint;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+      fragmentShader:`precision highp float;varying vec4 q;varying vec4 c;uniform float night;
+void main(){ // q: along 0 to 1, across -1 to 1, kind, running light (0 to 1 per wave, below 0 when stopped)
+  float e=1.-abs(q.y),a;vec3 k=c.rgb;
+  if(q.z<.5)a=smoothstep(0.,.75,e)*smoothstep(0.,.08,q.x)*smoothstep(0.,.08,1.-q.x);
+  else if(q.z<1.5){float f=1.-q.x;a=smoothstep(0.,.45,e)*(.12+.88*f)*smoothstep(0.,.25,f);
+    if(q.w>=0.){float w=fract(q.w),p=smoothstep(.45,.95,w)*(1.-smoothstep(.95,1.,w));k=mix(k,vec3(1.),p*.85*night);a=mix(a*(.38+.24*night),min(1.,a*1.6+.12*f),p);}}
+  else a=smoothstep(0.,1.,e)*pow(1.-q.x,1.6);
+  gl_FragColor=vec4(k*c.a*a,c.a*a);}`,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor});
+  },
+  start(cx,cy){this.n=0;this.cx=cx;this.cy=cy},
+  add(sh,d0,d1,off,width,kind,color,alpha,phase,mpp){
+    d0=Math.max(0,Math.min(sh.len,d0));d1=Math.max(0,Math.min(sh.len,d1));
+    const px=Math.abs(d1-d0)/mpp,N=Math.max(3,Math.min(32,Math.ceil(px/4))),way=d1>d0?1:-1,h=Math.max(width*.6,3),q=this.q;let was=null;
+    if(this.n+N*6>this.max||px<.5)return;
+    const put=(p,v)=>{const i=this.n++,u=p[4];this.P[i*3]=p[v<0?0:2];this.P[i*3+1]=p[v<0?1:3];this.P[i*3+2]=0;
+      this.U[i*4]=u;this.U[i*4+1]=v;this.U[i*4+2]=kind;this.U[i*4+3]=phase<0?-1:phase+p[5];this.T[i*4]=color.r;this.T[i*4+1]=color.g;this.T[i*4+2]=color.b;this.T[i*4+3]=alpha};
+    for(let i=0;i<=N;i++){
+      const u=i/N,d=d0+(d1-d0)*u;pointAt(sh,d-h,q);const x0=q.x,y0=q.y;pointAt(sh,d+h,q);
+      const dx=q.x-x0,dy=q.y-y0,m=Math.hypot(dx,dy)||1,nx=dy/m,ny=-dx/m;pointAt(sh,d,q); // nx, ny: right-hand side of travel
+      const l=off-width,r=off+width,now=[q.x+nx*l-this.cx,mercY(q.y+ny*l,this.cy),q.x+nx*r-this.cx,mercY(q.y+ny*r,this.cy),u,way<0?64-px*u/30:0];
+      if(was){put(was,-1);put(was,1);put(now,-1);put(was,1);put(now,1);put(now,-1)}was=now;
+    }
+  },
+  end(){for(const k of["position","uvw","tint"])this.geo.attributes[k].needsUpdate=true;this.geo.setDrawRange(0,this.n)}
+};
+ribbons.init();
+
 const trainLayer={id:"trains",type:"custom",renderingMode:"3d",
   onAdd(m,gl){
     this.cam=new THREE.Camera();this.scene=new THREE.Scene();
@@ -77,36 +128,48 @@ const trainLayer={id:"trains",type:"custom",renderingMode:"3d",
     const box=(l,w,z0,z1)=>{const g=new THREE.BoxGeometry(l,w,z1-z0);g.translate(0,0,(z0+z1)/2);return g};
     this.mats={body:new THREE.MeshLambertMaterial({color:"#f7f9f8"}),glass:new THREE.MeshLambertMaterial({color:"#27363c"}),roof:new THREE.MeshLambertMaterial({color:"#ffffff"}),edge:new THREE.MeshBasicMaterial({color:"#ffffff"})};
     const add=(g,m)=>{const i=new THREE.InstancedMesh(g,m,MAXI);i.frustumCulled=false;i.count=0;this.scene.add(i);return i};
-    this.parts=[add(box(.95,1,.08,.5),this.mats.roof),add(box(.951,1.01,.5,.78),this.mats.glass),add(box(.95,1,.78,.88),this.mats.body),add(box(.93,.86,.88,1),this.mats.roof)];
-    this.double=[add(box(.95,1,.08,.42),this.mats.roof),add(box(.951,1.01,.42,.68),this.mats.glass),add(box(.95,1,.68,.9),this.mats.body),add(box(.951,1.01,.9,1.16),this.mats.glass),add(box(.95,1,1.16,1.26),this.mats.body),add(box(.93,.86,1.26,1.4),this.mats.roof)];
+    const soft=(l,w,z0,z1)=>{ // the same block with rounded corners
+      const x=l/2,y=w/2,rx=.09,ry=.24,s=new THREE.Shape();s.moveTo(-x+rx,-y);s.lineTo(x-rx,-y);s.quadraticCurveTo(x,-y,x,-y+ry);s.lineTo(x,y-ry);s.quadraticCurveTo(x,y,x-rx,y);
+      s.lineTo(-x+rx,y);s.quadraticCurveTo(-x,y,-x,y-ry);s.lineTo(-x,-y+ry);s.quadraticCurveTo(-x,-y,-x+rx,-y);
+      const g=new THREE.ExtrudeGeometry(s,{depth:z1-z0,bevelEnabled:false,curveSegments:4});g.translate(0,0,z0);return g};
+    this.parts=[add(soft(.95,1,.08,.5),this.mats.roof),add(soft(.951,1.01,.5,.78),this.mats.glass),add(soft(.95,1,.78,.88),this.mats.body),add(soft(.93,.86,.88,1),this.mats.roof)];
+    this.double=[add(soft(.95,1,.08,.42),this.mats.roof),add(soft(.951,1.01,.42,.68),this.mats.glass),add(soft(.95,1,.68,.9),this.mats.body),add(soft(.951,1.01,.9,1.16),this.mats.glass),add(soft(.95,1,1.16,1.26),this.mats.body),add(soft(.93,.86,1.26,1.4),this.mats.roof)];
     for(const p of[this.double[0],this.double[5]])p.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(MAXI*3),3);
     for(const i of[0,3])this.parts[i].instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(MAXI*3),3);
+    this.flat=new THREE.Mesh(ribbons.geo,ribbons.mat);this.flat.frustumCulled=false;this.flat.renderOrder=-1;this.scene.add(this.flat);
     this.r=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true});this.r.autoClear=false;
   },
   render(gl,mat){
     const c=map.getCenter(),mc=maplibregl.MercatorCoordinate.fromLngLat(c),k=mc.meterInMercatorCoordinateUnits();
     const cx=(c.lng+73)*KX,cy=(c.lat-40.7)*KY,kx=1/360/KX,ky=k; // local metres -> mercator
     const M=new THREE.Matrix4(),pos=new THREE.Matrix4(),col=new THREE.Color(),top=new THREE.Color(),dark=new THREE.Color("#39464a");let n=0,n2=0;
-    const{w:W,l:LEN}=size();
+    const{w:W,l:LEN,mpp}=size();ribbons.start(cx,cy);
     for(const t of trains.values()){
       if(!shown(t))continue;
       const big=t===sel?1.25:1,w=W*(W>5?big:1),l=LEN*(W>5?big:1);col.set(tone[t.plan.route+night]??=ink(t.plan.route));
       const cars=carsOf(t.plan),CARS=cars?cars.length:UNKNOWN,dbl=isDouble(t.plan,cars),heat=crowd||t===sel;
       const total=l*CARS,sh=t.plan.shape,front=Math.min(sh.len,t.d+total/2),lo=Math.max(0,Math.min(front-total,sh.len-total));
+      const rear=lo,off=w*.62,moving=t.v>.5,far=map.getZoom()<11.5;
+      ribbons.add(sh,rear-w*.35,rear+total+w*.35,off+w*.12,w*(far?1.05:.95),0,black,night?.5:.3,0,mpp);
+      const from=Math.max(t.tail??rear,rear-130*mpp);
+      if(rear-from>2*mpp)ribbons.add(sh,rear+l*.4,from,off,w*.56,1,col,night?.95:.8,moving&&!calm?t.phase:-1,mpp);
+      if(night&&moving)ribbons.add(sh,rear+total-w*.2,Math.min(sh.len,rear+total+Math.max(w*3.2,60)),off,w*1.1,2,beam,.75,0,mpp);
+      const grow=far?1.06:1;
       for(let i=0;i<CARS&&n<MAXI&&n2<MAXI;i++){
         const car=cars?.[CARS-1-i],eng=car?.engine,two=dbl&&!eng;
         pointAt(sh,lo+l*i,a);pointAt(sh,lo+l*(i+1),b);
-        const dx=b.x-a.x,dy=b.y-a.y,h=Math.hypot(dx,dy)||1,ux=dx/h,uy=dy/h,off=w*.62;
+        const dx=b.x-a.x,dy=b.y-a.y,h=Math.hypot(dx,dy)||1,ux=dx/h,uy=dy/h;
         const x=(a.x+b.x)/2+uy*off-cx,y=mercY((a.y+b.y)/2-ux*off,cy);
-        pos.set(ux*l,-uy*w,0,x, uy*l,ux*w,0,y, 0,0,w*1.15,0, 0,0,0,1);
+        pos.set(ux*l*grow,-uy*w,0,x, uy*l*grow,ux*w,0,y, 0,0,w*1.15,0, 0,0,0,1);
         const set=two?this.double:this.parts,k=two?n2++:n++;for(const p of set)p.setMatrixAt(k,pos);
-        if(heat&&!eng&&(car?.level||crowd))top.set(LEVEL_COLOR[car?.level||0]);else top.copy(eng?dark:col);
+        if(heat&&!eng&&(car?.level||crowd))top.set(LEVEL_COLOR[car?.level||0]);else top.copy(eng?dark:col).lerp(white,eng?0:night?.1:.16);
         set[0].setColorAt(k,crowd&&!eng?top:col);set[set.length-1].setColorAt(k,top);
       }
     }
+    ribbons.end();
     for(const p of[...this.parts,...this.double]){p.count=this.parts.includes(p)?n:n2;p.instanceMatrix.needsUpdate=true;if(p.instanceColor)p.instanceColor.needsUpdate=true}
     M.fromArray(mat);M.multiply(new THREE.Matrix4().set(kx,0,0,mc.x, 0,-ky,0,mc.y, 0,0,k,0, 0,0,0,1));
-    this.cam.projectionMatrix=M;this.r.resetState();if(n+n2){this.r.clearDepth();this.r.render(this.scene,this.cam)}this.r.resetState();
+    this.cam.projectionMatrix=M;this.r.resetState();if(n+n2){ribbons.mat.uniforms.night.value=night?1:0;this.r.clearDepth();this.r.render(this.scene,this.cam)}this.r.resetState();
   }};
 // north offset in local metres, corrected so far-away trains still sit exactly on the mercator track
 function mercY(y,cy){
@@ -114,8 +177,8 @@ function mercY(y,cy){
   return(f(lat)-f(lc))*6378137*Math.cos(lc*Math.PI/180);
 }
 function size(){ // real size up close, large enough to see and tap when zoomed out
-  const z=map.getZoom(),mpp=40075016*.757/512/2**z,px=Math.max(5.5,Math.min(9,5.5+(z-9)*.7)),w=Math.max(4,px*mpp),l=Math.max(26,Math.max(4,Math.min(16,4.2+(z-9)*1.8))*mpp);
-  return{w,l};
+  const z=map.getZoom(),mpp=40075016*.757/512/2**z,px=Math.max(5.5,Math.min(9,5.5+(z-9)*.7)),w=Math.max(4,px*mpp),l=Math.max(26,Math.max(2.3,Math.min(16,2.5+(z-9)*2.1))*mpp);
+  return{w,l,mpp};
 }
 const ll=(t,o=0)=>{pointAt(t.plan.shape,t.d+o,a);return[a.x/KX-73,a.y/KY+40.7]};
 
@@ -177,7 +240,7 @@ function gone(t){ // the ridden train has finished its run
 }
 function status(){
   const age=Math.round(nowS()-feedTime),n=[...trains.values()].filter(shown).length;
-  $("status").textContent=feedOK===null?"Finding trains":feedOK||age<90&&feedTime?
+  $("status").textContent=intro>0?"Replaying the last 8 minutes":feedOK===null?"Finding trains":feedOK||age<90&&feedTime?
     `${n} ${n===1?"train":"trains"}, updated ${age<60?Math.max(0,age)+" sec":Math.round(age/60)+" min"} ago`:
     feedTime?`Can't reach the MTA. Last update ${clock(feedTime)}`:"Can't reach the MTA. Trying again";
 }
@@ -402,26 +465,41 @@ function drawAlerts(){
 }
 
 /* ---------- frame loop ---------- */
-let last=performance.now(),dirty=true,lastDraw=0,lastText=0;
+let last=performance.now(),dirty=true,lastDraw=0,lastText=0,lastLabels=0,slow=0,pace=33;
+// Opening: the last eight minutes, replayed quickly, ending at the live positions. A touch skips it.
+const INTRO=6000;let intro=calm?-1:0;
+const behind=now=>{if(intro<=0)return 0;const u=(now-intro)/INTRO;if(u>=1){intro=-1;lastText=0;return 0}return HISTORY*(1-u)**1.7};
+for(const e of["pointerdown","wheel","keydown"])addEventListener(e,()=>{if(intro>=0){intro=-1;lastText=0;dirty=true}},{passive:true,capture:true});
 function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min(2,(now-last)/1000);last=now;
+  // a device that can't keep up gets fewer pixels, then fewer frames
+  slow=dt<.5?slow*.96+dt*.04:slow;if(slow>.05&&now>12000){slow=0;if(map.getPixelRatio()>1)map.setPixelRatio(1);else pace=80}
   if(ride&&sel)rideCam(now);
-  if(!dirty&&!ride&&now-lastDraw<(map.getZoom()>13?33:120))return; // rest when nothing visible changes
-  const step=Math.min(5,(now-lastDraw)/1000);lastDraw=now;dirty=false;const t=nowS();
+  if(!dirty&&!ride&&now-lastDraw<(calm&&map.getZoom()<13?120:pace)-4)return;
+  const step=Math.min(5,(now-lastDraw)/1000);lastDraw=now;const moved=dirty;dirty=false;
+  if(intro===0&&trains.size)intro=now;
+  const lag=behind(now),t=nowS()-lag;
   for(const k of trains.values()){
-    const to=distAt(k.plan,t),gap=to-k.d;
-    if(Math.abs(gap)>4000||calm)k.d=to;
-    else{const v=(to-(k.to??to));k.d+=Math.max(0,v)*(gap<0?.4:1)+(gap>0?gap:gap<-1200?gap:0)*(1-Math.exp(-step/8))}
-    k.to=to;
+    const before=k.d;
+    if(lag>0){k.d=wasAt(k.plan,t);k.to=null}
+    else{
+      const to=distAt(k.plan,t),gap=to-k.d;
+      if(Math.abs(gap)>4000||calm)k.d=to;
+      else{const v=(to-(k.to??to));k.d+=Math.max(0,v)*(gap<0?.4:1)+(gap>0?gap:gap<-1200?gap:0)*(1-Math.exp(-step/8))}
+      k.to=to;
+    }
+    // the trail is ground really covered; its light runs only while the train does
+    const speed=lag>0?(k.d>before?20:0):Math.max(0,distAt(k.plan,t+4)-distAt(k.plan,t-4))/8;
+    k.v=(k.v??speed)+(speed-(k.v??speed))*Math.min(1,step*2);k.phase=((k.phase||0)+step*Math.min(1.5,.35+k.v/22))%1;k.tail=wasAt(k.plan,t-HISTORY);
   }
   if(now-lastText>1000){lastText=now;status();if(sel)drawSheet();if(station)drawBoard();theme()}
-  map.triggerRepaint();drawLabels();
+  map.triggerRepaint();if(moved||ride||lag||now-lastLabels>100){lastLabels=now;drawLabels()}
 }
 map.on("load",()=>{
   map.addLayer(trainLayer);theme();poll();pollAlerts();setInterval(()=>{if(!document.hidden)poll()},POLL_MS);setInterval(()=>{if(!document.hidden)pollAlerts()},60000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden){poll();pollAlerts()}});
-  window.lirr={map,trains,select,openStation,get feed(){return feed}};requestAnimationFrame(frame);
+  window.lirr={map,trains,select,openStation,pos:t=>ll(t),behind:()=>intro,wasAt,get feed(){return feed}};requestAnimationFrame(frame);
 });
 map.on("error",e=>console.error(e.error||e));
 }

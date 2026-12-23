@@ -2,6 +2,7 @@
 :root.night{--panel:#1a2528;--ink:#eef3f1;--soft:#a4b2b0;--line:#314043;--late:#ff9a8d;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden}
+#map::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 100% at 50% 45%,#0000 60%,#0b2a3a2e)}.night #map::after{background:radial-gradient(120% 100% at 50% 45%,#0000 50%,#0007)}
 body{font:16px/1.4 Archivo,"Helvetica Neue",Arial,sans-serif;color:var(--ink);background:#9cc7d8}
 .night body{background:#0d1c26}
 #map{position:absolute!important;inset:0}
@@ -15,14 +16,17 @@ header>*{pointer-events:auto}
 h1{margin:0;font-size:28px;line-height:1.05;font-weight:700;font-stretch:95%;letter-spacing:-.01em;pointer-events:none;text-shadow:0 0 12px var(--halo),0 0 4px var(--halo)}
 #status{margin:4px 0 12px;font-size:15px;font-weight:500;white-space:nowrap;pointer-events:none;text-shadow:0 0 8px var(--halo),0 0 3px var(--halo)}
 :root{--halo:#f3f6f3}:root.night{--halo:#16232a}
-nav button,#home,.pop{box-shadow:0 2px 10px #0003}
+nav button,#home,.pop,#legend{box-shadow:0 0 0 1px var(--edge),0 1px 2px #0002,0 6px 18px #0002}
+:root{--edge:#14201f14}:root.night{--edge:#ffffff1f}
+nav button,#home{transition:background .15s,color .15s}
+@media(prefers-reduced-motion:no-preference){.sheet,.pop,#legend{animation:rise .24s cubic-bezier(.2,.8,.3,1)}@keyframes rise{from{opacity:0;transform:translateY(12px)}}}
 .pop{margin-top:8px;background:var(--panel);border-radius:12px;padding:6px;max-height:calc(100dvh - 190px);overflow:auto}
 .pop button{display:flex;align-items:center;gap:10px;width:100%;padding:0 10px;font-weight:500;text-align:left;background:none}
 .pop button[aria-pressed=true]{background:var(--line);font-weight:700}
 .pop i{width:18px;height:8px;border-radius:3px;flex:none}
 .pop b{margin-left:auto;font-weight:500;color:var(--soft);font-variant-numeric:tabular-nums}
 #home{position:absolute;top:calc(16px + env(safe-area-inset-top,0px));right:16px}
-.sheet{position:absolute;right:16px;bottom:36px;width:340px;max-height:calc(100dvh - 120px);display:flex;flex-direction:column;background:var(--panel);border-radius:16px;overflow:hidden;box-shadow:0 6px 28px #0005}
+.sheet{position:absolute;right:16px;bottom:36px;width:340px;max-height:calc(100dvh - 120px);display:flex;flex-direction:column;background:var(--panel);border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px var(--edge),0 10px 36px #0005}
 .top{background:var(--c,#444);color:var(--ct,#fff);padding:14px 60px 12px 18px;position:relative}
 h2{margin:0;font-size:26px;line-height:1.1;font-weight:700}
 .top p{margin:3px 0 0;font-size:15px}
@@ -73,7 +77,7 @@ nav button[aria-expanded=true]{background:var(--ink);color:var(--panel)}
 .pop{max-width:330px}
 
 nav button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
-#legend{margin-top:8px;background:var(--panel);border-radius:12px;padding:10px 14px;box-shadow:0 2px 10px #0003;max-width:330px;font-size:14px}
+#legend{margin-top:8px;background:var(--panel);border-radius:12px;padding:10px 14px;max-width:330px;font-size:14px}
 .keys{display:flex;flex-wrap:wrap;gap:4px 12px}.keys span{display:flex;align-items:center;gap:6px}.keys i{width:14px;height:14px;border-radius:4px;flex:none}
 #cars{padding:10px 18px 12px;border-top:1px solid var(--line);flex:none;font-size:14px}
 #cars p{margin:0 0 8px;font-size:15px;font-weight:600}
