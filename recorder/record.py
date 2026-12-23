@@ -16,7 +16,7 @@ import urllib.request
 from google.transit import gtfs_realtime_pb2 as gtfs
 
 FEED = "https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/lirr%2Fgtfs-lirr"
-SNAPSHOTS = "https://lirr-live-train-map.sostisso2004.workers.dev/api/snapshot/"
+SNAPSHOTS = "https://lirr-live-train-map.nyrails.workers.dev/api/snapshot/"
 SLOT = 600  # seconds between copies
 KEPT = 20 * 86400  # how far back copies are available
 FIELDS = ["date", "trip_id", "route_id", "direction", "origin", "destination",

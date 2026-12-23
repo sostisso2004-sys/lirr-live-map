@@ -5,3 +5,4 @@ cd "$(dirname "$0")"
 python3 map/build.py
 rm -rf site && mkdir site
 mv map/lirr-live-map.html site/index.html
+cp static/preview.jpg site/

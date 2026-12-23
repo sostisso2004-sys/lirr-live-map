@@ -3,7 +3,7 @@ Every Long Island Rail Road train on a 3D map, with departure boards, delays, se
 
 Car details come from the system behind the MTA's TrainTime app, which is not an official public feed. If it stops answering, the rest of the map keeps working.
 
-**Map:** https://lirr-live-train-map.sostisso2004.workers.dev/
+**Map:** https://lirr-live-train-map.nyrails.workers.dev/
 
 - `map/`: the map. It reads the MTA's live feed in your browser. `python3 map/build.py` packs it into one page.
 - `worker/index.js`: the relay. As a Cloudflare Worker (`wrangler.jsonc`) it fetches the MTA's data and hands visitors that copy, as the MTA's terms require. `build.sh` builds the site there into `site/`.
