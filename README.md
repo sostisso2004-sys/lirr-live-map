@@ -14,3 +14,6 @@ Car details come from the system behind the MTA's TrainTime app, which is not an
 The timetable packed into the map runs through February 28, 2027. `map/tools/` holds the scripts that prepared the map data; their paths point at the original work folder.
 
 Not affiliated with the MTA. Train data: MTA. Map data: OpenStreetMap contributors and Overture Maps (ODbL). Built with MapLibre GL JS (BSD-3-Clause) and three.js (MIT).
+
+## 3D ride
+`static/ride/` is the driver's view. It loads only when someone presses "3D ride". `freeport.json` holds the stretch from Valley Stream to Freeport and is made by `map/tools/ride.py` from Overture Maps extracts and public terrain tiles. Buildings, their heights, roads, tracks, platforms and terrain are real; colors, windows, roof styles, parked cars and most trees are filled in.

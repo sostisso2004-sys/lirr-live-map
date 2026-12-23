@@ -191,7 +191,7 @@ function drawLabels(){
   if(cv.width!==w*dpr||cv.height!==h*dpr){cv.width=w*dpr;cv.height=h*dpr}
   g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);g.textBaseline="middle";g.lineJoin="round";
   const z=map.getZoom(),used=[],bd=map.getBounds();
-  labelBoxes.length=0;for(const id of["stationBtn","branchBtn","alertBtn","crowdBtn","legend","home","branches","stations","alerts","sheet","board"]){const r=$(id).getBoundingClientRect();if(r.width)used.push([r.left-4,r.top-4,r.right+4,r.bottom+4])}
+  labelBoxes.length=0;for(const id of["stationBtn","branchBtn","alertBtn","crowdBtn","cabBtn","legend","home","branches","stations","alerts","sheet","board"]){const r=$(id).getBoundingClientRect();if(r.width)used.push([r.left-4,r.top-4,r.right+4,r.bottom+4])}
   used.push([0,0,300,72]);
   const hit=q=>used.some(u=>q[0]<u[2]&&q[2]>u[0]&&q[1]<u[3]&&q[3]>u[1]);
   for(const t of trains.values()){ // trains the LIRR counts as late: 6 minutes or more
@@ -470,8 +470,19 @@ let last=performance.now(),dirty=true,lastDraw=0,lastText=0,lastLabels=0,slow=0,
 const INTRO=6000;let intro=calm?-1:0;
 const behind=now=>{if(intro<=0)return 0;const u=(now-intro)/INTRO;if(u>=1){intro=-1;lastText=0;return 0}return HISTORY*(1-u)**1.7};
 for(const e of["pointerdown","wheel","keydown"])addEventListener(e,()=>{if(intro>=0){intro=-1;lastText=0;dirty=true}},{passive:true,capture:true});
+let paused=false; // while the 3D ride covers the map
+function pause(p){if(paused&&!p){last=performance.now();dirty=true;requestAnimationFrame(frame)}paused=p;$("map").inert=$("labels").inert=p}
+let ride3dFiles=null;
+function open3d(id){ // the ride's code and data load the first time someone opens it
+  const b=$("cabBtn"),say=b.textContent;b.textContent="Loading";
+  const add=(tag,o)=>new Promise((ok,no)=>{const e=Object.assign(document.createElement(tag),o);e.onload=ok;e.onerror=no;document.head.append(e)});
+  ride3dFiles??=Promise.all([add("link",{rel:"stylesheet",href:"ride/ride.css"}),add("script",{src:"ride/world.js"})]).then(()=>add("script",{src:"ride/ride.js"}));
+  ride3dFiles.then(()=>window.ride3d.start(id)).catch(()=>{ride3dFiles=null;$("status").textContent="The 3D ride couldn't load. Check your connection and try again"}).finally(()=>b.textContent=say);
+}
+$("cabBtn").onclick=()=>open3d(sel?.plan?.id);
+addEventListener("ride3dclose",()=>$("cabBtn").focus());
 function frame(now){
-  requestAnimationFrame(frame);
+  if(paused)return;requestAnimationFrame(frame);
   const dt=Math.min(2,(now-last)/1000);last=now;
   // a device that can't keep up gets fewer pixels, then fewer frames
   slow=dt<.5?slow*.96+dt*.04:slow;if(slow>.05&&now>12000){slow=0;if(map.getPixelRatio()>1)map.setPixelRatio(1);else pace=80}
@@ -499,7 +510,7 @@ function frame(now){
 map.on("load",()=>{
   map.addLayer(trainLayer);theme();poll();pollAlerts();setInterval(()=>{if(!document.hidden)poll()},POLL_MS);setInterval(()=>{if(!document.hidden)pollAlerts()},60000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden){poll();pollAlerts()}});
-  window.lirr={map,trains,select,openStation,pos:t=>ll(t),behind:()=>intro,wasAt,get feed(){return feed}};requestAnimationFrame(frame);
+  window.lirr={map,trains,select,openStation,carsOf,lateBy,ink,pause,get night(){return night},pos:t=>ll(t),behind:()=>intro,wasAt,get feed(){return feed}};requestAnimationFrame(frame);
 });
 map.on("error",e=>console.error(e.error||e));
 }
